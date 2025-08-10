@@ -1,0 +1,140 @@
+
+
+import React, { useEffect, useState } from "react";
+
+// --- Seed plan data (compact but complete) --- const SEED_PLAN = { title: "CSE 2-Month Starter Program", intensity: "Moderate", weeks: [ { id: 1, title: "Week 1 — Setup & Python Basics", goal: "Install tools and write small Python programs.", days: [ { id: "1-1", title: "Install VS Code, Git, Python, JDK, Node, GCC", est: 2 }, { id: "1-2", title: "Create GitHub repo and README", est: 1 }, { id: "1-3", title: "Python fundamentals: variables, loops", est: 2 }, { id: "1-4", title: "Python functions & lists/dicts", est: 2 }, { id: "1-5", title: "File I/O and mini exercises (5 problems)", est: 2 }, { id: "1-6", title: "Mini project: Todo CLI in Python (start)", est: 3 }, ], }, { id: 2, title: "Week 2 — C Fundamentals", goal: "Understand compilation, pointers, and write simple C programs.", days: [ { id: "2-1", title: "Set up GCC/WSL or MinGW", est: 1 }, { id: "2-2", title: "C basics: types, arrays, control flow", est: 2 }, { id: "2-3", title: "Pointers & memory basics", est: 2 }, { id: "2-4", title: "File I/O and small exercises", est: 2 }, { id: "2-5", title: "Mini project: Bank CLI in C", est: 4 }, ], }, { id: 3, title: "Week 3 — C++ & STL", goal: "Learn OOP basics, vectors, maps and simple classes.", days: [ { id: "3-1", title: "C++ setup and syntax review", est: 1 }, { id: "3-2", title: "Classes & OOP concepts", est: 2 }, { id: "3-3", title: "STL: vector, string, map", est: 2 }, { id: "3-4", title: "Implement stack/queue using linked list", est: 3 }, ], }, { id: 4, title: "Week 4 — DSA Intro", goal: "Basic data structures and sorting algorithms.", days: [ { id: "4-1", title: "Arrays & Linked Lists", est: 2 }, { id: "4-2", title: "Stacks/Queues/Recursion", est: 2 }, { id: "4-3", title: "Sorting: bubble, merge", est: 2 }, { id: "4-4", title: "Practice: 20 easy problems", est: 4 }, ], }, { id: 5, title: "Week 5 — Java & OOP", goal: "Learn Java syntax and common libraries used in courses.", days: [ { id: "5-1", title: "JDK setup & basic syntax", est: 1 }, { id: "5-2", title: "Classes, interfaces, inheritance", est: 2 }, { id: "5-3", title: "Collections: ArrayList, HashMap", est: 2 }, { id: "5-4", title: "Mini project: Console CRUD app", est: 4 }, ], }, { id: 6, title: "Week 6 — Web Fundamentals", goal: "HTML/CSS/JS basics and a portfolio page.", days: [ { id: "6-1", title: "HTML structure & semantic tags", est: 1 }, { id: "6-2", title: "CSS fundamentals & layout", est: 2 }, { id: "6-3", title: "Vanilla JS & DOM", est: 2 }, { id: "6-4", title: "Mini project: Portfolio (GitHub Pages)", est: 4 }, ], }, { id: 7, title: "Week 7 — Databases & Tools", goal: "SQL basics, Git branching, and bash tools.", days: [ { id: "7-1", title: "SQL CRUD + joins (SQLite)", est: 2 }, { id: "7-2", title: "Git: branching, pull/push, PR basics", est: 2 }, { id: "7-3", title: "Bash basics & useful commands", est: 1 }, { id: "7-4", title: "Mini project: Student DB with queries", est: 3 }, ], }, { id: 8, title: "Week 8 — Projects & Review", goal: "Finish final projects, DSA review and polish GitHub.", days: [ { id: "8-1", title: "Pick final 2 projects and plan", est: 1 }, { id: "8-2", title: "Implement Project A (web or flask)", est: 6 }, { id: "8-3", title: "Implement Project B (C/C++/algorithms)", est: 6 }, { id: "8-4", title: "Polish README & record 1-page summaries", est: 2 }, ], }, ], };
+
+// --- Helpers --- const STORAGE_KEY = "cse_2month_progress_v1";
+
+function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; return JSON.parse(raw); } catch (e) { console.error("Failed to load state", e); return null; } }
+
+function saveState(state) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error("Failed to save state", e); } }
+
+// --- Component --- export default function CSEPlannerApp() { const [plan, setPlan] = useState(SEED_PLAN); const [state, setState] = useState(() => { const s = loadState(); if (s) return s; // create initial progress structure const progress = {}; SEED_PLAN.weeks.forEach((w) => { w.days.forEach((d) => (progress[d.id] = false)); }); return { intensity: SEED_PLAN.intensity, progress }; }); const [expandedWeek, setExpandedWeek] = useState(1); const [query, setQuery] = useState("");
+
+useEffect(() => { saveState(state); }, [state]);
+
+useEffect(() => { setPlan((p) => ({ ...p, intensity: state.intensity })); }, [state.intensity]);
+
+function toggleDay(dayId) { setState((s) => { const next = { ...s, progress: { ...s.progress, [dayId]: !s.progress[dayId] } }; return next; }); }
+
+function setIntensity(intensity) { setState((s) => ({ ...s, intensity })); }
+
+function resetProgress() { if (!confirm("Reset all progress?")) return; const newProgress = {}; plan.weeks.forEach((w) => w.days.forEach((d) => (newProgress[d.id] = false))); setState((s) => ({ ...s, progress: newProgress })); }
+
+function exportJSON() { const data = { plan, state }; const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = "cse_2month_progress.json"; a.click(); URL.revokeObjectURL(url); }
+
+function importJSON(file) { const reader = new FileReader(); reader.onload = (e) => { try { const parsed = JSON.parse(e.target.result); if (parsed.state && parsed.plan) { setPlan(parsed.plan); setState(parsed.state); alert("Imported plan and state successfully."); } else if (parsed.progress) { setState((s) => ({ ...s, progress: parsed.progress })); alert("Imported progress successfully."); } else { alert("Unsupported JSON format."); } } catch (err) { alert("Failed to parse JSON: " + err.message); } }; reader.readAsText(file); }
+
+function exportMarkdown() { let md = # ${plan.title}\n\nIntensity: ${state.intensity}\n\n; plan.weeks.forEach((w) => { md += ## ${w.title}\n${w.goal}\n\n; w.days.forEach((d) => { const done = state.progress[d.id] ? "x" : " "; md += - [${done}] ${d.title} (est ${d.est}h)\n; }); md += "\n"; });
+
+const blob = new Blob([md], { type: "text/markdown" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = "cse_2month_plan_progress.md";
+a.click();
+URL.revokeObjectURL(url);
+
+}
+
+function percentComplete() { const total = Object.keys(state.progress).length; const done = Object.values(state.progress).filter(Boolean).length; return Math.round((done / total) * 100) || 0; }
+
+const filteredWeeks = plan.weeks.filter((w) => w.title.toLowerCase().includes(query.toLowerCase()) || w.days.some((d) => d.title.toLowerCase().includes(query.toLowerCase())));
+
+return ( <div className="min-h-screen bg-slate-50 p-6 md:p-12 font-sans"> <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10"> <header className="flex items-start justify-between gap-4"> <div> <h1 className="text-2xl md:text-3xl font-bold">{plan.title}</h1> <p className="text-sm text-slate-600 mt-1">8-week beginner-friendly plan for starting CSE — languages, tools, projects.</p> </div> <div className="text-right"> <div className="text-sm text-slate-500">Progress</div> <div className="mt-2 w-44 bg-slate-200 rounded-full h-4 overflow-hidden"> <div className="h-4 rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400" style={{ width: ${percentComplete()}% }} /> </div> <div className="text-sm text-slate-600 mt-1">{percentComplete()}%</div> </div> </header>
+
+<div className="mt-6 grid md:grid-cols-3 gap-4">
+      <div className="md:col-span-2">
+        <div className="flex gap-2 items-center">
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search weeks or tasks..." className="flex-1 border rounded px-3 py-2 text-sm" />
+          <select value={state.intensity} onChange={(e) => setIntensity(e.target.value)} className="border rounded px-3 py-2 text-sm">
+            <option>Moderate</option>
+            <option>Intensive</option>
+            <option>Part-time</option>
+          </select>
+        </div>
+
+        <div className="mt-4 space-y-4">
+          {filteredWeeks.map((w) => (
+            <div key={w.id} className="border rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <button onClick={() => setExpandedWeek(w.id)} className={`rounded-full w-8 h-8 flex items-center justify-center text-sm ${expandedWeek === w.id ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700"}`}>
+                      {w.id}
+                    </button>
+                    <div>
+                      <div className="font-semibold">{w.title}</div>
+                      <div className="text-xs text-slate-500">{w.goal}</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="text-sm text-slate-600">{w.days.length} tasks</div>
+                  <div className="text-sm text-slate-600">{Math.round((w.days.filter((d) => state.progress[d.id]).length / w.days.length) * 100) || 0}%</div>
+                </div>
+              </div>
+
+              {expandedWeek === w.id && (
+                <div className="mt-3 pt-3 border-t">
+                  <ul className="space-y-2">
+                    {w.days.map((d) => (
+                      <li key={d.id} className="flex items-start gap-3">
+                        <input type="checkbox" checked={!!state.progress[d.id]} onChange={() => toggleDay(d.id)} className="mt-1" />
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="font-medium">{d.title}</div>
+                              <div className="text-xs text-slate-500">Est: {d.est}h</div>
+                            </div>
+                            <div className="text-xs text-slate-500">{state.progress[d.id] ? "Done" : "Pending"}</div>
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <aside className="p-4 border rounded-lg bg-slate-50">
+        <div className="font-semibold">Tools & Quick Actions</div>
+        <div className="mt-3 text-sm text-slate-600 space-y-2">
+          <div>✔️ VS Code, Git, Python, JDK, Node, GCC</div>
+          <div>✔️ GitHub repo: <span className="font-mono">learning-cse-2025</span></div>
+          <div>Tip: Commit daily with clear messages.</div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <button onClick={exportJSON} className="w-full px-3 py-2 rounded bg-indigo-600 text-white text-sm">Export JSON</button>
+          <label className="block">
+            <input type="file" accept="application/json" onChange={(e) => e.target.files && importJSON(e.target.files[0])} className="hidden" />
+            <div className="w-full px-3 py-2 rounded border text-sm text-center mt-2 cursor-pointer">Import JSON</div>
+          </label>
+          <button onClick={exportMarkdown} className="w-full px-3 py-2 rounded border text-sm">Export as Markdown</button>
+          <button onClick={resetProgress} className="w-full px-3 py-2 rounded border text-sm text-red-600">Reset Progress</button>
+        </div>
+
+        <div className="mt-4">
+          <div className="text-sm text-slate-600">Shortcuts</div>
+          <ul className="text-xs text-slate-500 mt-2 space-y-1">
+            <li>- Search tasks</li>
+            <li>- Toggle checkboxes to mark done</li>
+            <li>- Change intensity to adjust your mindset</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <footer className="mt-6 text-sm text-slate-500">
+      <div>Made for quick learning & exam prep. Customize tasks any time.</div>
+    </footer>
+  </div>
+</div>
+
+); }
+
